@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Re Cruz To Go · Dashboard de Mídia Paga</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=Geist:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="d3.min.js"></script>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;background:#000}
+:root{--k-bg:#000;--k-fg:#F5F3EE;--k-mute:#A1A1A1;--k-dim:#6B6B6B;--k-line:#242424;--k-panel:#0B0B0B;--k-panel2:#151515}
+.rc{background:var(--k-bg);color:var(--k-fg);font-family:'Geist','Neue Montreal',system-ui,-apple-system,'Segoe UI',sans-serif;display:flex;flex-direction:column;gap:clamp(36px,5vw,64px);padding:0 clamp(16px,4vw,56px) clamp(28px,4vw,48px);overflow:hidden;min-height:100vh;max-width:1440px;margin:0 auto}
+.rc-sprite{position:absolute;width:0;height:0;overflow:hidden}
+.rc-serif{font-family:'Cormorant Garamond','PP Editorial New',Georgia,serif;font-weight:400}
+.rc-label{font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:var(--k-mute)}
+.rc-pill{display:inline-flex;align-items:center;gap:8px;border:1px solid #333;border-radius:999px;padding:7px 14px;font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:#cfccc6;background:rgba(18,18,18,.55);backdrop-filter:blur(8px)}
+.rc-dot{width:7px;height:7px;border-radius:50%;background:var(--k-fg);display:inline-block;position:relative}
+.rc-dot::after{content:'';position:absolute;inset:-4px;border-radius:50%;border:1px solid var(--k-fg);opacity:0}
+.rc-hero{position:relative;margin:0 calc(-1 * clamp(16px,4vw,56px));padding:clamp(22px,3vw,32px) clamp(16px,4vw,56px) clamp(36px,5vw,60px);isolation:isolate;border-bottom:1px solid var(--k-line)}
+.rc-silk{position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+.rc-silk i{position:absolute;border-radius:50%;filter:blur(60px);opacity:.55}
+.rc-silk i:nth-child(1){width:60%;height:70%;left:35%;top:-20%;background:radial-gradient(closest-side,rgba(245,243,238,.55),transparent)}
+.rc-silk i:nth-child(2){width:50%;height:60%;left:-10%;top:30%;background:radial-gradient(closest-side,rgba(160,160,160,.35),transparent)}
+.rc-silk i:nth-child(3){width:40%;height:50%;left:70%;top:45%;background:radial-gradient(closest-side,rgba(255,255,255,.25),transparent)}
+.rc-silk::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.1),#000 96%)}
+.rc-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.rc-brand{font-size:20px}.rc-brand b{font-weight:500}.rc-brand span{font-style:italic;color:var(--k-mute)}
+.rc-hero h1{margin:clamp(28px,5vw,56px) 0 0;font-size:clamp(42px,7.4vw,92px);line-height:.95;letter-spacing:-.04em;font-weight:300;max-width:14ch}
+.rc-hero h1 em{font-style:italic}
+.rc-lede{margin:20px 0 0;max-width:60ch;font-size:clamp(15px,1.7vw,19px);line-height:1.55;color:#D6D3CD}
+.rc-lede b{color:var(--k-fg);font-weight:500;font-variant-numeric:tabular-nums}
+.rc-note{margin:10px 0 0;font-size:12px;color:var(--k-dim)}
+.rc-meta{margin-top:22px;display:flex;flex-wrap:wrap;gap:8px}
+.rc-nav{position:sticky;top:0;z-index:5;display:flex;gap:6px;overflow-x:auto;padding:10px 0;margin:-24px 0;background:linear-gradient(#000 70%,rgba(0,0,0,0));scrollbar-width:none}
+.rc-nav::-webkit-scrollbar{display:none}
+.rc button{font:inherit;cursor:pointer}
+.rc-nav button{flex:none;font-size:12px;color:#cfccc6;background:transparent;border:1px solid #2e2e2e;border-radius:999px;padding:8px 14px;transition:background .2s,color .2s,border-color .2s}
+.rc-nav button:hover,.rc-nav button[aria-current="true"]{background:var(--k-fg);color:#000;border-color:var(--k-fg)}
+.rc-h2{display:flex;align-items:baseline;gap:14px;margin:0 0 6px;font-size:clamp(26px,3.4vw,40px);letter-spacing:-.025em;font-weight:300}
+.rc-h2 .rc-n{font-size:11px;letter-spacing:.2em;color:var(--k-dim);font-family:ui-monospace,monospace}
+.rc-sub{margin:0 0 22px;color:var(--k-mute);font-size:14px;line-height:1.55;max-width:68ch}
+.rc-h3{margin:26px 0 12px;display:flex;align-items:center;gap:10px;font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--k-mute);font-weight:400}
+.rc-h3::after{content:'';flex:1;height:1px;background:var(--k-line)}
+.ic{flex:none;width:38px;height:38px;border-radius:12px;border:1px solid #2e2e2e;display:grid;place-items:center;background:#0f0f0f;color:var(--k-fg)}
+.ic.lg{width:50px;height:50px;border-radius:16px}
+.rc-win.main .ic{background:#000;border-color:#000}
+.ic svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;transform-origin:50% 50%;overflow:visible}
+.ic.lg svg{width:26px;height:26px}
+.rc-wins{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:14px}
+.rc-win{position:relative;overflow:hidden;border:1px solid var(--k-line);border-radius:22px;padding:22px;background:linear-gradient(160deg,#141414,#070707 60%);min-height:220px;display:flex;flex-direction:column;justify-content:space-between;gap:16px;text-align:left;color:inherit;transition:transform .35s cubic-bezier(.2,.8,.2,1),border-color .35s}
+.rc-win:hover,.rc-win[aria-expanded="true"]{transform:translateY(-4px);border-color:#5a5a5a}
+.rc-win::before{content:'';position:absolute;width:220px;height:220px;right:-80px;top:-90px;border-radius:50%;background:radial-gradient(closest-side,rgba(245,243,238,.14),transparent)}
+.rc-win.main{background:var(--k-fg);color:#000;border-color:var(--k-fg)}
+.rc-win.main .rc-label,.rc-win.main .ft{color:#4a4a4a}
+.rc-win .hd{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.rc-win .big{font-size:clamp(44px,5.4vw,68px);line-height:.9;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.rc-win .ft{font-size:13px;line-height:1.45;color:var(--k-mute)}
+.rc-win .ft b{font-weight:500;color:inherit}
+.rc-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,168px),1fr));gap:10px}
+.rc-tile{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:16px;border:1px solid var(--k-line);border-radius:18px;background:#070707;color:inherit;text-align:left;transition:transform .25s,border-color .25s,background .25s}
+.rc-tile:hover{transform:translateY(-3px);border-color:#4a4a4a;background:#0e0e0e}
+.rc-tile[aria-expanded="true"]{border-color:var(--k-fg);background:#111}
+.rc-tile::after{content:'+';position:absolute;right:14px;top:12px;font-size:16px;color:var(--k-dim);transition:transform .25s}
+.rc-tile[aria-expanded="true"]::after{transform:rotate(45deg);color:var(--k-fg)}
+.rc-tile .lb{font-size:12px;color:var(--k-mute)}
+.rc-tile .v{font-size:clamp(24px,2.6vw,32px);line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.rc-tile .sb{font-size:11.5px;color:var(--k-dim);line-height:1.35}
+.rc-meter{width:100%;height:4px;border-radius:4px;background:#1e1e1e;overflow:hidden}
+.rc-meter i{display:block;height:100%;width:0;background:var(--k-fg);border-radius:4px}
+.rc-detail{margin-top:12px;border:1px solid #3a3a3a;border-radius:20px;padding:20px 22px;background:linear-gradient(160deg,#121212,#050505);animation:rcIn .35s cubic-bezier(.2,.8,.2,1)}
+.rc-detail .dh{display:flex;align-items:center;gap:14px}
+.rc-detail .dh>div{flex:1}
+.rc-detail .dv{display:block;font-size:clamp(30px,4vw,44px);line-height:1;margin-top:4px;font-variant-numeric:tabular-nums;font-weight:400}
+.rc-detail .dx{background:transparent;border:1px solid #333;color:var(--k-fg);border-radius:50%;width:32px;height:32px;font-size:18px;line-height:1}
+.rc-detail p{margin:14px 0 0;font-size:14px;line-height:1.55;color:#C9C6C0;max-width:70ch}
+.rc-detail p.ok::before{content:'↗ ';color:var(--k-fg)}
+.rc-detail p.fx{font-size:12px;color:var(--k-dim)}
+.rc-grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:16px}
+.rc-card{background:var(--k-panel);border:1px solid var(--k-line);border-radius:22px;padding:clamp(18px,2.4vw,26px);transition:border-color .3s}
+.rc-card:hover{border-color:#3a3a3a}
+.rc-card h3{margin:0 0 4px;font-size:17px;font-weight:500}
+.rc-card p.d{margin:0 0 16px;color:var(--k-mute);font-size:13px;line-height:1.5}
+.rc-cardhead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.rc-cardhead p.d{margin:0}
+.rc-seg{display:inline-flex;border:1px solid #2e2e2e;border-radius:999px;padding:3px;gap:2px;flex-wrap:wrap}
+.rc-seg button{font-size:12px;border:0;background:transparent;color:var(--k-mute);padding:6px 12px;border-radius:999px;transition:background .2s,color .2s}
+.rc-seg button[aria-pressed="true"]{background:var(--k-fg);color:#000}
+.rc-chart{position:relative;min-height:270px;width:100%}
+.rc-chart svg{display:block;overflow:visible}
+.rc-chart .rc-axis text{fill:var(--k-mute);font-size:11px;font-family:inherit}
+.rc-tip{position:absolute;pointer-events:none;background:rgba(17,17,17,.96);border:1px solid #363636;border-radius:12px;padding:9px 12px;font-size:12px;line-height:1.55;color:var(--k-fg);white-space:nowrap;box-shadow:0 12px 32px rgba(0,0,0,.6);z-index:3}
+.rc-tip b{font-weight:500}
+.rc-funnel{display:flex;flex-direction:column;gap:8px;min-height:160px}
+.rc-frow{display:grid;grid-template-columns:minmax(110px,150px) 1fr;gap:12px;align-items:center;background:transparent;border:1px solid transparent;border-radius:12px;padding:4px 6px;color:inherit;text-align:left;transition:background .2s,border-color .2s}
+.rc-frow:hover,.rc-frow[aria-expanded="true"]{background:#111;border-color:#2e2e2e}
+.rc-frow .lab{font-size:13px;color:#D6D3CD}
+.rc-frow .lab small{display:block;color:var(--k-dim);font-size:11px;margin-top:2px}
+.rc-track{position:relative;display:block;height:34px;background:var(--k-panel2);border-radius:10px;overflow:hidden}
+.rc-bar{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(90deg,#bdbab4,var(--k-fg));border-radius:10px}
+.rc-bar.z{background:transparent;border:1px dashed #444}
+.rc-track .n{position:absolute;right:12px;top:50%;transform:translateY(-50%);font-size:13px;font-variant-numeric:tabular-nums;color:var(--k-fg);mix-blend-mode:difference}
+.rc-split{display:grid;grid-template-columns:minmax(180px,240px) 1fr;gap:20px;align-items:center}
+@media (max-width:560px){.rc-split{grid-template-columns:1fr}}
+.rc-donut{position:relative;min-height:200px}
+.rc-donut svg{display:block;margin:0 auto}
+.rc-legend{display:grid;gap:12px}
+.rc-legend .it{display:flex;gap:10px;align-items:flex-start}
+.rc-legend .sw{width:12px;height:12px;border-radius:3px;margin-top:4px;flex:none;border:1px solid #444}
+.rc-legend .n{font-size:22px;line-height:1;font-variant-numeric:tabular-nums}
+.rc-legend .t{font-size:12px;color:var(--k-mute);margin-top:4px;line-height:1.4}
+.rc-tablewrap{overflow-x:auto;border:1px solid var(--k-line);border-radius:16px;margin-top:16px}
+.rc-table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+.rc-table th{font-weight:400;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--k-mute);text-align:right;padding:12px 14px;border-bottom:1px solid var(--k-line);white-space:nowrap;background:#090909}
+.rc-table th:first-child,.rc-table td:first-child{text-align:left}
+.rc-table td{padding:14px;border-bottom:1px solid #191919;text-align:right;white-space:nowrap}
+.rc-table tbody tr:hover td{background:#0f0f0f}
+.rc-table tr:last-child td{border-bottom:0}
+.rc-table td.nm{white-space:normal;min-width:190px}
+.rc-table td.nm small{display:block;color:var(--k-dim);font-size:11px;margin-top:3px}
+.rc-next{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:14px}
+.rc-step{border:1px solid var(--k-line);border-radius:20px;padding:20px;background:#060606;display:flex;flex-direction:column;gap:10px;transition:transform .3s,border-color .3s}
+.rc-step:hover{transform:translateY(-3px);border-color:#3a3a3a}
+.rc-step .no{font-family:ui-monospace,monospace;font-size:11px;color:var(--k-dim)}
+.rc-step h4{margin:0;font-size:16px;font-weight:500}
+.rc-step p{margin:0;color:#BDBAB4;font-size:13.5px;line-height:1.55}
+.rc-badge{display:inline-flex;font-size:10px;letter-spacing:.16em;text-transform:uppercase;border-radius:999px;padding:4px 10px;border:1px solid #444;color:var(--k-mute);width:max-content}
+.rc-fail{color:var(--k-mute);font-size:13px;margin:0}
+.rc details{border-top:1px solid var(--k-line);padding-top:18px;color:var(--k-mute);font-size:13px;line-height:1.6}
+.rc details summary{cursor:pointer;color:var(--k-fg);font-size:14px}
+.rc details dl{display:grid;grid-template-columns:minmax(120px,180px) 1fr;gap:8px 18px;margin:16px 0 0}
+.rc details dt{color:var(--k-fg)}.rc details dd{margin:0}
+.rc-foot{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;color:var(--k-dim);font-size:11px;letter-spacing:.16em;text-transform:uppercase;border-top:1px solid var(--k-line);padding-top:18px}
+.rc-rv{transition:opacity .8s cubic-bezier(.2,.8,.2,1),transform .8s cubic-bezier(.2,.8,.2,1)}
+.rc-rv.rc-pre{opacity:0;transform:translateY(28px)}
+.sk{color:transparent!important;background:linear-gradient(90deg,#141414,#1f1f1f,#141414);background-size:200% 100%;border-radius:6px;animation:sk 1.2s linear infinite}
+@keyframes sk{to{background-position:-200% 0}}
+@keyframes rcIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:no-preference){
+.rc-silk i:nth-child(1){animation:rcD1 18s ease-in-out infinite alternate}
+.rc-silk i:nth-child(2){animation:rcD2 22s ease-in-out infinite alternate}
+.rc-silk i:nth-child(3){animation:rcD1 26s ease-in-out infinite alternate-reverse}
+.rc-dot::after{animation:rcPulse 2s ease-out infinite}
+.rc-bar,.rc-meter i{transition:width 1.2s cubic-bezier(.2,.8,.2,1)}
+.an-blink{animation:aBlink 4s infinite}
+.an-float{animation:aFloat 3s ease-in-out infinite}
+.an-tap{animation:aTap 2.2s infinite}
+.an-swing{animation:aSwing 3s ease-in-out infinite}
+.an-wiggle{animation:aWig 2.6s infinite}
+.an-roll{animation:aRoll 2.4s ease-in-out infinite}
+.an-slide{animation:aSlide 3s ease-in-out infinite}
+.an-bounce{animation:aBounce 1.8s infinite}
+.an-spin{animation:aSpin 4s linear infinite}
+.an-pulse{animation:aPulse 2s ease-in-out infinite}
+.rc-tile:hover .ic svg,.rc-win:hover .ic svg,.rc-detail .ic svg{animation-duration:1.1s}
+}
+@keyframes rcD1{from{transform:translate(0,0) scale(1)}to{transform:translate(-12%,10%) scale(1.15)}}
+@keyframes rcD2{from{transform:translate(0,0) scale(1)}to{transform:translate(14%,-8%) scale(1.1)}}
+@keyframes rcPulse{0%{opacity:.8;transform:scale(.6)}100%{opacity:0;transform:scale(1.8)}}
+@keyframes aBlink{0%,90%,100%{transform:scaleY(1)}94%{transform:scaleY(.1)}}
+@keyframes aFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@keyframes aTap{0%,65%,100%{transform:translate(0,0) scale(1)}75%{transform:translate(2px,2px) scale(.86)}85%{transform:translate(0,0) scale(1)}}
+@keyframes aSwing{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(7deg)}}
+@keyframes aWig{0%,78%,100%{transform:rotate(0)}84%{transform:rotate(-12deg)}90%{transform:rotate(10deg)}96%{transform:rotate(-4deg)}}
+@keyframes aRoll{0%,100%{transform:translateX(-2px)}50%{transform:translateX(3px)}}
+@keyframes aSlide{0%,100%{transform:translateX(0) rotate(0)}50%{transform:translateX(2px) rotate(-6deg)}}
+@keyframes aBounce{0%,100%{transform:translateY(0)}35%{transform:translateY(-5px)}55%{transform:translateY(0)}70%{transform:translateY(-2px)}}
+@keyframes aSpin{from{transform:rotateY(0)}to{transform:rotateY(360deg)}}
+@keyframes aPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.14)}}
+@media print{.rc{-webkit-print-color-adjust:exact;print-color-adjust:exact}.rc-nav{display:none}.rc-rv.rc-pre{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+<div class="rc" id="app">
+<svg class="rc-sprite" aria-hidden="true">
+<symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c2 .7 3.2 2.5 3.6 5.2"/></symbol>
+<symbol id="i-cursor" viewBox="0 0 24 24"><path d="M5 3l14 7-6 2-2 6z"/></symbol>
+<symbol id="i-store" viewBox="0 0 24 24"><path d="M3 9l1.5-5h15L21 9"/><path d="M4 9v11h16V9"/><path d="M3 9h18"/><path d="M9 20v-6h6v6"/></symbol>
+<symbol id="i-tag" viewBox="0 0 24 24"><path d="M3 12V3h9l9 9-9 9z"/><circle cx="7.5" cy="7.5" r="1.5"/></symbol>
+<symbol id="i-cart" viewBox="0 0 24 24"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.5 12h12L22 7H6.2"/></symbol>
+<symbol id="i-card" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></symbol>
+<symbol id="i-bag" viewBox="0 0 24 24"><path d="M5 8h14l-1 13H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></symbol>
+<symbol id="i-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.5-1-1.6-1.5-3-1.5-1.7 0-3 .9-3 2s1.3 1.7 3 2 3 .9 3 2-1.3 2-3 2c-1.4 0-2.5-.5-3-1.5M12 6v2M12 16v2"/></symbol>
+<symbol id="i-pct" viewBox="0 0 24 24"><path d="M19 5L5 19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></symbol>
+<symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></symbol>
+<symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></symbol>
+<symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 6-6"/></symbol>
+<symbol id="i-receipt" viewBox="0 0 24 24"><path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M9 8h6M9 12h6"/></symbol>
+</svg>
+
+<header class="rc-hero" id="resumo">
+  <div class="rc-silk" aria-hidden="true"><i></i><i></i><i></i></div>
+  <div class="rc-top">
+    <div class="rc-brand"><b>Re Cruz To Go</b> <span class="rc-serif">× blooma</span></div>
+    <span class="rc-pill"><span class="rc-dot"></span><span data-v="atualizado">Carregando</span></span>
+  </div>
+  <h1 class="rc-serif">Natal 2026 <em>em movimento</em></h1>
+  <p class="rc-lede">Em <b class="sk" data-v="dias">00</b> dias no ar, a campanha alcançou <b class="sk" data-v="alcance">000</b> pessoas, gerou <b class="sk" data-v="cliques">000</b> cliques e levou <b class="sk" data-v="visitas">000</b> visitas à loja, com um CTR de <b class="sk" data-v="ctr">00%</b>. O público está respondendo bem às tortas e quiches de Natal.</p>
+  <p class="rc-note">Toque em qualquer card para ver o detalhe da métrica. Os números se atualizam sozinhos a cada hora.</p>
+  <div class="rc-meta">
+    <span class="rc-pill">Período · <span data-v="periodo">—</span></span>
+    <span class="rc-pill">Meta Ads</span>
+    <span class="rc-pill">Hoje parcial</span>
+  </div>
+</header>
+
+<nav class="rc-nav" aria-label="Seções">
+  <button type="button" data-go="destaques">Destaques</button>
+  <button type="button" data-go="metricas">Métricas</button>
+  <button type="button" data-go="funil">Funil</button>
+  <button type="button" data-go="desempenho">Dia a dia</button>
+  <button type="button" data-go="conjuntos">Públicos</button>
+  <button type="button" data-go="proximos">Próximos passos</button>
+</nav>
+
+<section id="destaques" class="rc-rv">
+  <h2 class="rc-h2 rc-serif"><span class="rc-n">01</span>O que está dando certo</h2>
+  <p class="rc-sub">O anúncio chama atenção, o clique sai barato e as pessoas estão chegando à loja todos os dias.</p>
+  <div class="rc-wins">
+    <button type="button" class="rc-win main" data-detail="ctr" aria-expanded="false">
+      <span class="hd"><span class="rc-label">Taxa de cliques (CTR)</span><span class="ic lg"><svg class="an-tap"><use href="#i-cursor"/></svg></span></span>
+      <span class="big rc-serif sk" data-v="ctr">00%</span>
+      <span class="ft">Cerca de <b data-v="ctrRef">—</b>x a referência de mercado de 2%.</span>
+    </button>
+    <button type="button" class="rc-win" data-detail="cpc" aria-expanded="false">
+      <span class="hd"><span class="rc-label">Custo por clique</span><span class="ic lg"><svg class="an-spin"><use href="#i-coin"/></svg></span></span>
+      <span class="big rc-serif sk" data-v="cpc">R$ 0</span>
+      <span class="ft">Cada visita à loja sai por <b data-v="cpv">—</b>.</span>
+    </button>
+    <button type="button" class="rc-win" data-detail="alcance" aria-expanded="false">
+      <span class="hd"><span class="rc-label">Pessoas alcançadas</span><span class="ic lg"><svg class="an-float"><use href="#i-users"/></svg></span></span>
+      <span class="big rc-serif sk" data-v="alcance">000</span>
+      <span class="ft">Frequência de <b data-v="freq">—</b>: o público vê a oferta sem se cansar.</span>
+    </button>
+    <button type="button" class="rc-win" data-detail="visitas" aria-expanded="false">
+      <span class="hd"><span class="rc-label">Visitas à loja</span><span class="ic lg"><svg class="an-swing"><use href="#i-store"/></svg></span></span>
+      <span class="big rc-serif sk" data-v="visitas">000</span>
+      <span class="ft"><b data-v="taxaVisita">—</b> dos cliques chegam à vitrine de Natal.</span>
+    </button>
+  </div>
+</section>
+
+<section id="metricas" class="rc-rv">
+  <h2 class="rc-h2 rc-serif"><span class="rc-n">02</span>Todas as métricas</h2>
+  <p class="rc-sub">O painel completo de e-commerce: mídia, comportamento na loja, conversão e receita. Clique em qualquer métrica para ver o que ela significa e como está indo.</p>
+  <h3 class="rc-h3">Mídia · Meta Ads</h3>
+  <div class="rc-tiles" data-tiles="midia"></div>
+  <h3 class="rc-h3">E-commerce · atribuído ao anúncio</h3>
+  <div class="rc-tiles" data-tiles="loja"></div>
+  <h3 class="rc-h3">Conversão, custos e receita</h3>
+  <div class="rc-tiles" data-tiles="conv"></div>
+  <div id="detalhe"></div>
+</section>
+
+<section id="funil" class="rc-rv">
+  <h2 class="rc-h2 rc-serif"><span class="rc-n">03</span>Funil de e-commerce</h2>
+  <p class="rc-sub">O caminho completo, do anúncio visto até a compra. Clique em uma etapa para ver o detalhe.</p>
+  <div class="rc-card"><h3>Do anúncio à compra</h3><p class="d">Eventos do pixel atribuídos à campanha pelo Meta.</p><div class="rc-funnel" id="funnel"></div></div>
+</section>
+
+<section id="desempenho" class="rc-rv">
+  <h2 class="rc-h2 rc-serif"><span class="rc-n">04</span>Dia a dia</h2>
+  <p class="rc-sub">Escolha a métrica e passe o mouse nas barras. O dia de hoje aparece parcial.</p>
+  <div class="rc-card">
+    <div class="rc-cardhead">
+      <div><h3>Evolução diária</h3><p class="d">Meta Ads</p></div>
+      <div class="rc-seg" role="group" aria-label="Métrica do gráfico">
+        <button type="button" data-metric="link_clicks" aria-pressed="true">Cliques</button>
+        <button type="button" data-metric="actions_landing_page_view" aria-pressed="false">Visitas</button>
+        <button type="button" data-metric="ctr" aria-pressed="false">CTR</button>
+        <button type="button" data-metric="spend" aria-pressed="false">Investimento</button>
+      </div>
+    </div>
+    <div class="rc-chart" id="chart"></div>
+  </div>
+</section>
+
+<section id="conjuntos" class="rc-rv">
+  <h2 class="rc-h2 rc-serif"><span class="rc-n">05</span>Públicos</h2>
+  <p class="rc-sub">A verba está focada em atrair gente nova, o certo nesta fase. O remarketing ganha força conforme mais pessoas visitam a loja e montam carrinhos.</p>
+  <div class="rc-card">
+    <div class="rc-split"><div class="rc-donut" id="donut"></div><div class="rc-legend" id="legend"></div></div>
+    <div class="rc-tablewrap"><table class="rc-table"><thead><tr><th>Público</th><th>Investimento</th><th>% verba</th><th>Impressões</th><th>Cliques</th><th>CTR</th><th>CPC</th><th>Visitas</th></tr></thead><tbody id="tb"></tbody></table></div>
+  </div>
+</section>
+
+<section id="proximos" class="rc-rv">
+  <h2 class="rc-h2 rc-serif"><span class="rc-n">06</span>Próximos passos</h2>
+  <p class="rc-sub">A campanha está na fase de aprendizado, quando o Meta testa públicos e ajusta a entrega. Estes ajustes ajudam a transformar o interesse que já existe em mais pedidos.</p>
+  <div class="rc-next">
+    <article class="rc-step"><span class="no">01</span><span class="rc-badge">Oportunidade</span><h4>Recuperar carrinhos</h4><p>Remarketing para quem adicionou ao carrinho e a mensagem automática de carrinho abandonado da Nuvemshop trazem de volta pedidos que ficaram pelo caminho.</p></article>
+    <article class="rc-step"><span class="no">02</span><span class="rc-badge">Oportunidade</span><h4>Liberar mais produtos</h4><p>Com mais produtos aprovados no catálogo do Meta, o anúncio mostra mais opções de tortas e quiches para cada pessoa.</p></article>
+    <article class="rc-step"><span class="no">03</span><span class="rc-badge">Ajuste fino</span><h4>Checkout sem dúvidas</h4><p>Deixar frete, área de entrega e prazos de encomenda de Natal visíveis já na página do produto ajuda a concluir o pedido.</p></article>
+    <article class="rc-step"><span class="no">04</span><span class="rc-badge">Acompanhamento</span><h4>Deixar o Meta aprender</h4><p>Manter criativo e orçamento estáveis nos próximos dias para a campanha sair do aprendizado e ganhar eficiência.</p></article>
+  </div>
+</section>
+
+<details>
+  <summary>Como ler os números</summary>
+  <dl>
+    <dt>Fonte</dt><dd>Meta Ads da conta RE CRUZ TO GO, atualizado automaticamente pelo Windsor.ai. Alcance e frequência somam o alcance diário de cada público, então podem contar a mesma pessoa mais de uma vez.</dd>
+    <dt>Atribuição</dt><dd>Eventos de e-commerce (produto visto, carrinho, checkout, compra) atribuídos aos anúncios pelo Meta: clique de 7 dias ou visualização de 1 dia. Vendas de outras origens (orgânico, WhatsApp, direto) não entram aqui.</dd>
+    <dt>Referência de CTR</dt><dd>Usamos 2% como referência de mercado para e-commerce de alimentos no Meta.</dd>
+    <dt>Hoje</dt><dd>O dia de hoje entra parcial e é atualizado ao longo do dia.</dd>
+  </dl>
+</details>
+
+<div class="rc-foot"><span>Studio Blooma · Data &amp; BI</span><span data-v="rodape">Re Cruz To Go · Tortas &amp; Quiches Artesanais</span></div>
+</div>
+
+<script>
+(function () {
+  const REF_CTR = 2;
+  const motion = window.matchMedia('(prefers-reduced-motion: no-preference)').matches;
+  const nf = (d) => (v) => (v == null || !isFinite(v)) ? '—' : Number(v).toLocaleString('pt-BR', {minimumFractionDigits: d, maximumFractionDigits: d});
+  const F = {
+    brl: (v) => (v == null || !isFinite(v)) ? '—' : 'R$ ' + nf(2)(v),
+    int: (v) => (v == null || !isFinite(v)) ? '—' : Math.round(v).toLocaleString('pt-BR'),
+    pct: (v) => (v == null || !isFinite(v)) ? '—' : nf(2)(v) + '%',
+    pct1: (v) => (v == null || !isFinite(v)) ? '—' : nf(1)(v) + '%',
+    x2: (v) => (v == null || !isFinite(v)) ? '—' : nf(2)(v) + 'x',
+    n0: nf(0), n2: nf(2)
+  };
+  const day = (s) => d3.utcFormat('%d/%m')(new Date(s + 'T00:00:00Z'));
+  const dayLong = (s) => d3.utcFormat('%d/%m/%Y')(new Date(s + 'T00:00:00Z'));
+  const div = (a, b) => b ? a / b : null;
+  const app = document.getElementById('app');
+
+  const count = (el, to, fmt) => {
+    el.classList.remove('sk');
+    if (!motion || el.dataset.done || to == null || !isFinite(to)) { el.textContent = fmt(to); return; }
+    el.dataset.done = '1';
+    const t0 = performance.now();
+    const step = (now) => { const p = Math.min(1, (now - t0) / 1400), e = 1 - Math.pow(1 - p, 3); el.textContent = fmt(p < 1 ? to * e : to); if (p < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  };
+
+  // Catálogo de métricas: [chave, rótulo, ícone, animação, formato, grupo, o que é, leitura]
+  const DEF = [
+    ['inv','Investimento','coin','spin','brl','midia','Quanto já foi investido em anúncios no Meta desde o início da campanha.','A verba está sendo usada com cuidado enquanto o Meta aprende quem mais compra.'],
+    ['imp','Impressões','eye','blink','int','midia','Quantas vezes os anúncios apareceram no Instagram e no Facebook.','A marca está aparecendo todos os dias para o público certo da região.'],
+    ['alcance','Alcance','users','float','int','midia','Pessoas diferentes que viram o anúncio pelo menos uma vez.','Cada dia novas pessoas conhecem a Re Cruz To Go.'],
+    ['freq','Frequência','layers','float','n2','midia','Quantas vezes, em média, cada pessoa viu o anúncio.','Nível saudável: o público vê a oferta sem se cansar dela.'],
+    ['cpm','CPM','receipt','pulse','brl','midia','Custo para o anúncio aparecer mil vezes.','Dezembro é o mês mais disputado do ano no Meta; o CTR alto compensa e mantém o clique barato.'],
+    ['cliques','Cliques no link','cursor','tap','int','midia','Pessoas que tocaram no anúncio para ir até a loja.','Volume forte para o investimento: o criativo de Natal desperta vontade.'],
+    ['ctr','CTR do link','pct','pulse','pct','midia','De cada 100 pessoas que veem o anúncio, quantas clicam.','É o principal destaque da campanha, muito acima da referência de 2%.'],
+    ['cpc','CPC','coin','spin','brl','midia','Quanto custa, em média, levar uma pessoa do anúncio até a loja.','Tráfego qualificado a preço baixo, mesmo em pleno dezembro.'],
+    ['visitas','Visitas à loja','store','swing','int','midia','Cliques em que a página da loja chegou a carregar.','Deixar a página mais leve no celular aumenta ainda mais esse número.'],
+    ['cpv','Custo por visita','target','pulse','brl','midia','Quanto custa cada visita real à loja vinda do anúncio.','Cada real investido traz gente para a vitrine de Natal.'],
+    ['vc','Produtos vistos','tag','wiggle','int','loja','Vezes em que alguém vindo do anúncio abriu a página de um produto.','As pessoas estão explorando o cardápio de tortas e quiches.'],
+    ['atc','Adições ao carrinho','cart','roll','int','loja','Produtos colocados no carrinho por quem veio do anúncio.','Cada carrinho é um sinal claro de intenção de compra.'],
+    ['ic','Checkouts iniciados','receipt','slide','int','loja','Pessoas que começaram a finalizar o pedido.','O interesse está virando decisão de compra.'],
+    ['api','Pagamentos informados','card','slide','int','loja','Pessoas que preencheram a forma de pagamento.','Frete e prazo claros antes dessa etapa ajudam a converter mais.'],
+    ['compras','Compras','bag','bounce','int','loja','Pedidos concluídos atribuídos aos anúncios.','O Meta atribui as compras com algumas horas de atraso; o número tende a subir ao longo do dia.'],
+    ['receita','Valor das compras','chart','pulse','brl','loja','Valor dos pedidos atribuídos aos anúncios.','Receita gerada pela campanha de Natal.'],
+    ['roas','ROAS','coin','spin','x2','conv','Quanto volta em vendas para cada real investido em anúncio.','Acompanhamos diariamente conforme as vendas de Natal se acumulam.'],
+    ['ticket','Ticket médio','receipt','float','brl','conv','Valor médio de cada pedido atribuído ao anúncio.','Combos e kits de Natal ajudam a aumentar o ticket.'],
+    ['cpa','Custo por compra','target','pulse','brl','conv','Investimento dividido pelas compras atribuídas.','Com cada nova venda, o custo por compra cai.'],
+    ['cpatc','Custo por carrinho','cart','roll','brl','conv','Investimento dividido pelas adições ao carrinho.','Mede quanto custa gerar intenção de compra.'],
+    ['tcarrinho','Taxa de carrinho','pct','pulse','pct1','conv','De cada 100 produtos vistos, quantos foram para o carrinho.','Mostra se produto e preço estão convencendo.'],
+    ['conv','Conversão das visitas','chart','pulse','pct','conv','Compras divididas pelas visitas à loja vindas do anúncio.','Tende a subir conforme o Natal se aproxima e a campanha sai do aprendizado.']
+  ];
+
+  // Monta cards e painéis
+  const groups = {};
+  app.querySelectorAll('[data-tiles]').forEach((g) => { groups[g.dataset.tiles] = g; });
+  const det = document.getElementById('detalhe');
+  const svgIc = (ic, an, lg) => `<span class="ic${lg ? ' lg' : ''}"><svg class="an-${an}"><use href="#i-${ic}"/></svg></span>`;
+  DEF.forEach(([k, lb, ic, an, , g, what, read]) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'rc-tile'; b.dataset.detail = k; b.setAttribute('aria-expanded', 'false');
+    b.innerHTML = svgIc(ic, an) + `<span class="lb"></span><span class="v rc-serif sk" data-v="${k}">000</span>` + (k === 'inv' ? '<span class="rc-meter"><i data-meter></i></span>' : '');
+    b.querySelector('.lb').textContent = lb;
+    groups[g].append(b);
+    const p = document.createElement('div');
+    p.className = 'rc-detail'; p.dataset.panel = k; p.hidden = true;
+    p.innerHTML = `<div class="dh">${svgIc(ic, an, true)}<div><span class="rc-label"></span><b class="dv rc-serif" data-v="${k}">—</b></div><button type="button" class="dx" data-close aria-label="Fechar">×</button></div><p class="w"></p><p class="ok"></p><p class="fx">Fonte: Meta Ads via Windsor.ai</p>`;
+    p.querySelector('.rc-label').textContent = lb;
+    p.querySelector('.w').textContent = what;
+    p.querySelector('.ok').textContent = read;
+    det.append(p);
+  });
+  const FMT = Object.fromEntries(DEF.map((d) => [d[0], F[d[4]]]));
+
+  const setV = (key, val, fmt) => app.querySelectorAll(`[data-v="${key}"]`).forEach((el) => count(el, val, fmt || FMT[key] || String));
+
+  function render(data) {
+    const days = data.daily || [];
+    const t = data.totals || {};
+    const sum = (k) => d3.sum(days, (d) => d[k] || 0);
+    const inv = sum('spend'), imp = sum('impressions'), cl = sum('link_clicks'), lpv = sum('actions_landing_page_view');
+    const vc = sum('actions_view_content'), atc = sum('actions_add_to_cart'), ic = sum('actions_initiate_checkout'), api = sum('actions_add_payment_info');
+    const pur = sum('actions_purchase'), rev = sum('action_values_purchase');
+    const reach = t.reach || d3.max(days, (d) => d.reach) || 0;
+    const k = {
+      inv, imp, alcance: reach, freq: div(imp, reach), cpm: div(inv * 1000, imp), cliques: cl, ctr: div(cl * 100, imp), cpc: div(inv, cl),
+      visitas: lpv, cpv: div(inv, lpv), vc, atc, ic, api, compras: pur, receita: rev, roas: div(rev, inv), ticket: div(rev, pur),
+      cpa: div(inv, pur), cpatc: div(inv, atc), tcarrinho: div(atc * 100, vc), conv: div(pur * 100, lpv)
+    };
+    Object.keys(k).forEach((key) => setV(key, k[key]));
+    setV('dias', days.length, F.n0);
+    setV('ctrRef', div(k.ctr, REF_CTR), F.n0);
+    setV('taxaVisita', div(lpv * 100, cl), (v) => F.n0(v) + '%');
+    const up = new Date(data.updated_at);
+    app.querySelectorAll('[data-v="atualizado"]').forEach((el) => { el.textContent = 'Campanha ativa · dados ao vivo'; });
+    if (days.length) app.querySelectorAll('[data-v="periodo"]').forEach((el) => { el.textContent = day(days[0].date) + ' a ' + dayLong(days[days.length - 1].date); });
+    app.querySelectorAll('[data-meter]').forEach((m) => { const w = Math.min(100, (inv / (62 * Math.max(1, days.length))) * 100) + '%'; motion ? requestAnimationFrame(() => requestAnimationFrame(() => { m.style.width = w; })) : (m.style.width = w); });
+
+    // Funil
+    const steps = [['Viram o anúncio', imp, 'imp'], ['Clicaram', cl, 'cliques'], ['Chegaram à loja', lpv, 'visitas'], ['Viram um produto', vc, 'vc'], ['Carrinho', atc, 'atc'], ['Checkout', ic, 'ic'], ['Compra', pur, 'compras']];
+    const fun = document.getElementById('funnel'); fun.replaceChildren();
+    const bars = [];
+    steps.forEach(([lab, v, key], i) => {
+      const row = document.createElement('button'); row.type = 'button'; row.className = 'rc-frow'; row.dataset.detail = key; row.setAttribute('aria-expanded', 'false');
+      const l = document.createElement('span'); l.className = 'lab'; l.textContent = lab;
+      const sm = document.createElement('small'); sm.textContent = i ? (steps[i - 1][1] ? F.pct1(v / steps[i - 1][1] * 100) + ' da etapa anterior' : '—') : 'impressões'; l.append(sm);
+      const tr = document.createElement('span'); tr.className = 'rc-track';
+      const bar = document.createElement('span'); bar.className = 'rc-bar' + (v ? '' : ' z');
+      bars.push([bar, v ? Math.max(2.5, v / (imp || 1) * 100) + '%' : '100%']);
+      const n = document.createElement('span'); n.className = 'n'; n.textContent = F.int(v);
+      tr.append(bar, n); row.append(l, tr); fun.append(row);
+    });
+    const go = () => bars.forEach(([b, w], i) => { b.style.transitionDelay = i * 90 + 'ms'; b.style.width = w; });
+    motion ? requestAnimationFrame(() => requestAnimationFrame(go)) : go();
+
+    // Públicos
+    const ads = data.adsets || [];
+    const tot = d3.sum(ads, (a) => a.spend);
+    const tones = ['#F5F3EE', '#6B6B6B', '#2C2C2C', '#A1A1A1'];
+    const donut = document.getElementById('donut'); donut.replaceChildren();
+    const S = 220, R = S / 2;
+    const svg = d3.select(donut).append('svg').attr('width', S).attr('height', S).attr('role', 'img').attr('aria-label', 'Divisão do investimento entre os públicos');
+    const gg = svg.append('g').attr('transform', `translate(${R},${R})`);
+    const arc = d3.arc().innerRadius(R * .68).outerRadius(R).cornerRadius(6).padAngle(.02);
+    const paths = gg.selectAll('path').data(d3.pie().sort(null).value((a) => a.spend)(ads)).join('path').style('fill', (p, i) => tones[i % 4]).style('stroke', '#000');
+    motion ? paths.transition().duration(1200).ease(d3.easeCubicOut).attrTween('d', (p) => { const i = d3.interpolate(p.startAngle, p.endAngle); return (tt) => arc({...p, endAngle: i(tt)}); }) : paths.attr('d', arc);
+    gg.append('text').attr('text-anchor', 'middle').attr('dy', '-.2em').style('fill', '#F5F3EE').style('font', "22px 'Cormorant Garamond', serif").text(F.brl(inv));
+    gg.append('text').attr('text-anchor', 'middle').attr('dy', '1.4em').style('fill', '#A1A1A1').style('font-size', '10px').style('letter-spacing', '.18em').text('INVESTIDO');
+    const leg = document.getElementById('legend'); leg.replaceChildren();
+    const tb = document.getElementById('tb'); tb.replaceChildren();
+    const tipo = (n) => /rmkt|remarketing/i.test(n || '') ? 'Remarketing' : 'Prospecção';
+    ads.forEach((a, i) => {
+      const it = document.createElement('div'); it.className = 'it';
+      it.innerHTML = `<span class="sw" style="background:${tones[i % 4]}"></span><div><div class="n rc-serif"></div><div class="t"></div></div>`;
+      it.querySelector('.n').textContent = F.n0(div(a.spend * 100, tot)) + '%';
+      it.querySelector('.t').textContent = tipo(a.adset_name) + ' · ' + F.brl(a.spend) + ' · ' + F.int(a.reach) + ' pessoas';
+      leg.append(it);
+      const tr = document.createElement('tr');
+      const cells = [a.adset_name, F.brl(a.spend), F.n0(div(a.spend * 100, tot)) + '%', F.int(a.impressions), F.int(a.link_clicks), F.pct(div(a.link_clicks * 100, a.impressions)), F.brl(div(a.spend, a.link_clicks)), F.int(a.actions_landing_page_view)];
+      cells.forEach((c, j) => { const td = document.createElement('td'); td.textContent = c; if (!j) { td.className = 'nm'; const s = document.createElement('small'); s.textContent = tipo(a.adset_name); td.append(s); } tr.append(td); });
+      tb.append(tr);
+    });
+
+    window.__days = days;
+    drawChart(true);
+    app.querySelectorAll('[data-v="rodape"]').forEach((el) => { el.textContent = 'Lido em ' + up.toLocaleString('pt-BR'); });
+  }
+
+  // Gráfico diário
+  let metric = 'link_clicks', firstChart = true;
+  const MM = {
+    link_clicks: ['Cliques no link', F.int], actions_landing_page_view: ['Visitas à loja', F.int],
+    ctr: ['CTR do link', F.pct], spend: ['Investimento', F.brl]
+  };
+  function drawChart() {
+    const el = document.getElementById('chart');
+    const days = window.__days || [];
+    el.replaceChildren();
+    if (!days.length) { el.innerHTML = '<p class="rc-fail">Sem dados no período.</p>'; return; }
+    const val = (d) => metric === 'ctr' ? (d.impressions ? d.link_clicks / d.impressions * 100 : 0) : d[metric];
+    const W = Math.max(260, el.clientWidth), H = 270, m = {t: 34, r: 10, b: 30, l: 10};
+    const x = d3.scaleBand().domain(days.map((d) => d.date)).range([m.l, W - m.r]).padding(.36);
+    const top = d3.max(days, val) * (metric === 'spend' ? 1 : 1);
+    const ymax = metric === 'spend' ? Math.max(62, top) : top;
+    const y = d3.scaleLinear().domain([0, (ymax || 1) * 1.22]).range([H - m.b, m.t]);
+    const svg = d3.select(el).append('svg').attr('width', W).attr('height', H).attr('role', 'img').attr('aria-label', MM[metric][0] + ' por dia');
+    const g = svg.append('defs').append('linearGradient').attr('id', 'bg').attr('x1', 0).attr('x2', 0).attr('y1', 0).attr('y2', 1);
+    g.append('stop').attr('offset', '0%').attr('stop-color', '#F5F3EE'); g.append('stop').attr('offset', '100%').attr('stop-color', '#8a8884');
+    svg.append('g').attr('class', 'rc-axis').attr('transform', `translate(0,${H - m.b + 10})`).call(d3.axisBottom(x).tickSize(0).tickFormat(day)).call((s) => s.select('.domain').remove());
+    svg.append('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y(0)).attr('y2', y(0)).style('stroke', '#2a2a2a');
+    const bars = svg.append('g').selectAll('rect').data(days).join('rect').attr('x', (d) => x(d.date)).attr('width', x.bandwidth()).attr('rx', 10).style('fill', 'url(#bg)').style('cursor', 'pointer')
+      .attr('y', motion ? y(0) : (d) => y(val(d))).attr('height', motion ? 0 : (d) => y(0) - y(val(d)));
+    const labels = svg.append('g').selectAll('text').data(days).join('text').attr('x', (d) => x(d.date) + x.bandwidth() / 2).attr('y', (d) => y(val(d)) - 10).attr('text-anchor', 'middle')
+      .style('fill', '#F5F3EE').style('font-size', '15px').style('font-variant-numeric', 'tabular-nums').text((d) => MM[metric][1](val(d)));
+    if (motion) {
+      labels.style('opacity', 0).transition().delay(firstChart ? 500 : 250).duration(400).style('opacity', 1);
+      bars.transition().duration(firstChart ? 1000 : 600).ease(d3.easeCubicOut).delay((d, i) => i * 90).attr('y', (d) => y(val(d))).attr('height', (d) => y(0) - y(val(d)));
+    }
+    firstChart = false;
+    if (metric === 'spend') {
+      svg.append('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y(62)).attr('y2', y(62)).style('stroke', '#A1A1A1').style('stroke-dasharray', '4 5');
+      svg.append('text').attr('x', W - m.r).attr('y', y(62) - 7).attr('text-anchor', 'end').style('fill', '#A1A1A1').style('font-size', '11px').text('Orçamento diário R$ 62,00');
+    }
+    const tip = document.createElement('div'); tip.className = 'rc-tip'; tip.hidden = true; el.append(tip);
+    bars.on('pointerenter pointermove', (ev, d) => {
+      tip.replaceChildren();
+      const add = (a, b) => { const line = document.createElement('div'); const bb = document.createElement('b'); bb.textContent = b; line.append(a + ' ', bb); tip.append(line); };
+      add('Dia', dayLong(d.date)); add('Cliques no link', F.int(d.link_clicks)); add('Visitas à loja', F.int(d.actions_landing_page_view)); add('CTR', F.pct(d.impressions ? d.link_clicks / d.impressions * 100 : null)); add('Investimento', F.brl(d.spend));
+      tip.hidden = false;
+      const [px, py] = d3.pointer(ev, el);
+      tip.style.left = Math.min(Math.max(0, px + 14), el.clientWidth - tip.offsetWidth) + 'px';
+      tip.style.top = Math.max(0, py - 96) + 'px';
+      d3.select(ev.currentTarget).style('fill', '#fff');
+    }).on('pointerleave', (ev) => { tip.hidden = true; d3.select(ev.currentTarget).style('fill', 'url(#bg)'); });
+  }
+  let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(drawChart, 150); });
+
+  // Interações
+  app.addEventListener('click', (e) => {
+    if (e.target.closest('[data-close]')) { e.target.closest('.rc-detail').hidden = true; app.querySelectorAll('[data-detail]').forEach((b) => b.setAttribute('aria-expanded', 'false')); return; }
+    const seg = e.target.closest('.rc-seg button');
+    if (seg) { metric = seg.dataset.metric; app.querySelectorAll('.rc-seg button').forEach((o) => o.setAttribute('aria-pressed', String(o === seg))); drawChart(); return; }
+    const nav = e.target.closest('.rc-nav button');
+    if (nav) { document.getElementById(nav.dataset.go).scrollIntoView({behavior: motion ? 'smooth' : 'auto', block: 'start'}); history.replaceState(null, '', '#' + nav.dataset.go); return; }
+    const t = e.target.closest('[data-detail]');
+    if (!t) return;
+    const key = t.dataset.detail, panel = app.querySelector(`.rc-detail[data-panel="${key}"]`);
+    if (!panel) return;
+    const open = !panel.hidden;
+    app.querySelectorAll('.rc-detail').forEach((p) => { p.hidden = true; });
+    app.querySelectorAll('[data-detail]').forEach((b) => b.setAttribute('aria-expanded', 'false'));
+    if (!open) {
+      panel.hidden = false;
+      app.querySelectorAll(`[data-detail="${key}"]`).forEach((b) => b.setAttribute('aria-expanded', 'true'));
+      setTimeout(() => panel.scrollIntoView({behavior: motion ? 'smooth' : 'auto', block: 'nearest'}), 30);
+    }
+  });
+
+  const secs = app.querySelectorAll('.rc-rv'), navs = app.querySelectorAll('.rc-nav button');
+  if (motion && 'IntersectionObserver' in window) {
+    secs.forEach((s, i) => { if (i) s.classList.add('rc-pre'); });
+    const io = new IntersectionObserver((es) => es.forEach((en) => {
+      if (en.isIntersecting) { en.target.classList.remove('rc-pre'); const nb = app.querySelector(`.rc-nav button[data-go="${en.target.id}"]`); if (nb) navs.forEach((o) => o.setAttribute('aria-current', String(o === nb))); }
+    }), {threshold: .08});
+    secs.forEach((s) => io.observe(s));
+    setTimeout(() => secs.forEach((s) => s.classList.remove('rc-pre')), 5000);
+  }
+  window.addEventListener('beforeprint', () => secs.forEach((s) => s.classList.remove('rc-pre')));
+
+  // Dados: lidos da Planilha Google que o Windsor.ai atualiza; recarrega a cada 10 minutos
+  const SHEET = '1XBYetv5WScDuJzQRLP8Sv3UE5dry46n93eBTkE_qhZA';
+  const URLCSV = (tab) => `https://docs.google.com/spreadsheets/d/${SHEET}/gviz/tq?tqx=out:csv&sheet=${tab}&t=${Date.now()}`;
+  const M = ['spend','impressions','reach','link_clicks','clicks','actions_landing_page_view','actions_view_content','actions_add_to_cart','actions_initiate_checkout','actions_add_payment_info','actions_purchase','action_values_purchase'];
+  const num = (v) => {
+    if (v == null) return 0; v = String(v).trim(); if (!v || v === 'null') return 0;
+    if (v.includes(',')) v = v.replace(/\./g, '').replace(',', '.');
+    const n = parseFloat(v); return isFinite(n) ? n : 0;
+  };
+  const toISO = (v) => {
+    v = String(v || '').trim();
+    let m = v.match(/^(\d{4})-(\d{2})-(\d{2})/); if (m) return `${m[1]}-${m[2]}-${m[3]}`;
+    m = v.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/); if (m) return `${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`;
+    return v;
+  };
+  const build = (rows) => {
+    const daily = new Map(), ads = new Map();
+    rows.forEach((r) => {
+      const d = toISO(r.date); if (!d) return;
+      const a = r.adset_name || '—';
+      const dd = daily.get(d) || Object.fromEntries([['date', d], ...M.map((k) => [k, 0])]);
+      const aa = ads.get(a) || Object.fromEntries([['adset_name', a], ...M.map((k) => [k, 0])]);
+      M.forEach((k) => { const v = num(r[k]); dd[k] += v; aa[k] += v; });
+      daily.set(d, dd); ads.set(a, aa);
+    });
+    const days = [...daily.values()].filter((d) => d.impressions > 0).sort((x, y) => x.date.localeCompare(y.date));
+    const adsets = [...ads.values()].filter((a) => a.impressions > 0).sort((x, y) => y.spend - x.spend);
+    return {updated_at: new Date().toISOString(), daily: days, adsets, totals: {reach: d3.sum(days, (d) => d.reach)}};
+  };
+  const load = () => fetch(URLCSV('diario')).then((r) => r.text()).then((t) => render(build(d3.csvParse(t)))).catch(() => {
+    app.querySelectorAll('[data-v="atualizado"]').forEach((el) => { el.textContent = 'Não foi possível carregar os dados'; });
+  });
+  load();
+  setInterval(load, 10 * 60 * 1000);
+})();
+</script>
+</body>
+</html>
