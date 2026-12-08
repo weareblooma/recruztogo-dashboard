@@ -199,7 +199,7 @@ html,body{margin:0;background:#000}
   </div>
   <h1 class="rc-serif">Natal 2026 <em>em movimento</em></h1>
   <p class="rc-lede">Em <b class="sk" data-v="dias">00</b> dias no ar, a campanha alcançou <b class="sk" data-v="alcance">000</b> pessoas, gerou <b class="sk" data-v="cliques">000</b> cliques e levou <b class="sk" data-v="visitas">000</b> visitas à loja, com um CTR de <b class="sk" data-v="ctr">00%</b>. O público está respondendo bem às tortas e quiches de Natal.</p>
-  <p class="rc-note">Toque em qualquer card para ver o detalhe da métrica. Os números se atualizam sozinhos a cada hora.</p>
+  <p class="rc-note">Toque em qualquer card para ver o detalhe da métrica. Os números se atualizam sozinhos a cada 2 horas.</p>
   <div class="rc-meta">
     <span class="rc-pill">Período · <span data-v="periodo">—</span></span>
     <span class="rc-pill">Meta Ads</span>
@@ -301,7 +301,7 @@ html,body{margin:0;background:#000}
 <details>
   <summary>Como ler os números</summary>
   <dl>
-    <dt>Fonte</dt><dd>Meta Ads da conta RE CRUZ TO GO, atualizado automaticamente pelo Windsor.ai. Alcance e frequência somam o alcance diário de cada público, então podem contar a mesma pessoa mais de uma vez.</dd>
+    <dt>Fonte</dt><dd>Gerenciador de Anúncios do Meta da conta RE CRUZ TO GO, lido automaticamente a cada 2 horas. O alcance é o total da campanha no período, sem contar a mesma pessoa duas vezes, e a frequência é impressões divididas pelo alcance.</dd>
     <dt>Atribuição</dt><dd>Eventos de e-commerce (produto visto, carrinho, checkout, compra) atribuídos aos anúncios pelo Meta: clique de 7 dias ou visualização de 1 dia. Vendas de outras origens (orgânico, WhatsApp, direto) não entram aqui.</dd>
     <dt>Referência de CTR</dt><dd>Usamos 2% como referência de mercado para e-commerce de alimentos no Meta.</dd>
     <dt>Hoje</dt><dd>O dia de hoje entra parcial e é atualizado ao longo do dia.</dd>
@@ -377,7 +377,7 @@ html,body{margin:0;background:#000}
     groups[g].append(b);
     const p = document.createElement('div');
     p.className = 'rc-detail'; p.dataset.panel = k; p.hidden = true;
-    p.innerHTML = `<div class="dh">${svgIc(ic, an, true)}<div><span class="rc-label"></span><b class="dv rc-serif" data-v="${k}">—</b></div><button type="button" class="dx" data-close aria-label="Fechar">×</button></div><p class="w"></p><p class="ok"></p><p class="fx">Fonte: Meta Ads via Windsor.ai</p>`;
+    p.innerHTML = `<div class="dh">${svgIc(ic, an, true)}<div><span class="rc-label"></span><b class="dv rc-serif" data-v="${k}">—</b></div><button type="button" class="dx" data-close aria-label="Fechar">×</button></div><p class="w"></p><p class="ok"></p><p class="fx">Fonte: Gerenciador de Anúncios do Meta</p>`;
     p.querySelector('.rc-label').textContent = lb;
     p.querySelector('.w').textContent = what;
     p.querySelector('.ok').textContent = read;
@@ -404,8 +404,9 @@ html,body{margin:0;background:#000}
     setV('dias', days.length, F.n0);
     setV('ctrRef', div(k.ctr, REF_CTR), F.n0);
     setV('taxaVisita', div(lpv * 100, cl), (v) => F.n0(v) + '%');
-    const up = new Date(data.updated_at);
-    app.querySelectorAll('[data-v="atualizado"]').forEach((el) => { el.textContent = 'Campanha ativa · dados ao vivo'; });
+    const up = data.updated_at ? new Date(data.updated_at) : null;
+    const upTxt = up && !isNaN(up) ? up.toLocaleString('pt-BR', {day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'}) : '—';
+    app.querySelectorAll('[data-v="atualizado"]').forEach((el) => { el.textContent = 'Atualizado em ' + upTxt; });
     if (days.length) app.querySelectorAll('[data-v="periodo"]').forEach((el) => { el.textContent = day(days[0].date) + ' a ' + dayLong(days[days.length - 1].date); });
     app.querySelectorAll('[data-meter]').forEach((m) => { const w = Math.min(100, (inv / (62 * Math.max(1, days.length))) * 100) + '%'; motion ? requestAnimationFrame(() => requestAnimationFrame(() => { m.style.width = w; })) : (m.style.width = w); });
 
@@ -456,7 +457,7 @@ html,body{margin:0;background:#000}
 
     window.__days = days;
     drawChart(true);
-    app.querySelectorAll('[data-v="rodape"]').forEach((el) => { el.textContent = 'Lido em ' + up.toLocaleString('pt-BR'); });
+    app.querySelectorAll('[data-v="rodape"]').forEach((el) => { el.textContent = 'Última atualização dos dados: ' + upTxt; });
   }
 
   // Gráfico diário
@@ -540,36 +541,39 @@ html,body{margin:0;background:#000}
   }
   window.addEventListener('beforeprint', () => secs.forEach((s) => s.classList.remove('rc-pre')));
 
-  // Dados: lidos da Planilha Google que o Windsor.ai atualiza; recarrega a cada 10 minutos
-  const SHEET = '1XBYetv5WScDuJzQRLP8Sv3UE5dry46n93eBTkE_qhZA';
-  const URLCSV = (tab) => `https://docs.google.com/spreadsheets/d/${SHEET}/gviz/tq?tqx=out:csv&sheet=${tab}&t=${Date.now()}`;
-  const M = ['spend','impressions','reach','link_clicks','clicks','actions_landing_page_view','actions_view_content','actions_add_to_cart','actions_initiate_checkout','actions_add_payment_info','actions_purchase','action_values_purchase'];
-  const num = (v) => {
-    if (v == null) return 0; v = String(v).trim(); if (!v || v === 'null') return 0;
-    if (v.includes(',')) v = v.replace(/\./g, '').replace(',', '.');
-    const n = parseFloat(v); return isFinite(n) ? n : 0;
+  // Dados: 5 CSVs na pasta data/ deste repositório, os mesmos do dashboard no Claude.
+  // A rotina automática envia os CSVs a cada 2 horas; a página recarrega a cada 10 minutos.
+  const FILES = ['meta_diario', 'meta_conjuntos', 'meta_campanha', 'loja_eventos', 'nuvemshop_catalogo'];
+  const num = (v) => { const n = parseFloat(String(v == null ? '' : v).trim()); return isFinite(n) ? n : 0; };
+  const get = (name) => fetch(`data/${name}.csv?t=${Date.now()}`, {cache: 'no-store'}).then((r) => {
+    if (!r.ok) throw new Error(name + ': HTTP ' + r.status);
+    const lm = r.headers.get('Last-Modified');
+    return r.text().then((t) => ({rows: d3.csvParse(t), modified: lm ? new Date(lm) : null}));
+  });
+  const build = (f) => {
+    const daily = f.meta_diario.rows.map((r) => ({
+      date: String(r.data || '').trim(), spend: num(r.investimento), impressions: num(r.impressoes), reach: num(r.alcance),
+      link_clicks: num(r.cliques_link), clicks: num(r.cliques_todos), actions_landing_page_view: num(r.visitas_pagina),
+      actions_view_content: num(r.visualizacoes_conteudo), actions_add_to_cart: num(r.adicoes_carrinho),
+      actions_initiate_checkout: num(r.checkouts), actions_add_payment_info: 0, actions_purchase: num(r.compras), action_values_purchase: num(r.valor_compras)
+    })).filter((d) => d.date && d.impressions > 0).sort((x, y) => x.date.localeCompare(y.date));
+    const adsets = f.meta_conjuntos.rows.map((r) => ({
+      adset_name: r.conjunto, spend: num(r.investimento), impressions: num(r.impressoes), reach: num(r.alcance),
+      link_clicks: num(r.cliques_link), clicks: num(r.cliques_todos), actions_landing_page_view: num(r.visitas_pagina), actions_purchase: num(r.compras)
+    })).filter((a) => a.impressions > 0).sort((x, y) => y.spend - x.spend);
+    const camp = f.meta_campanha.rows[0] || {};
+    const mods = FILES.map((n) => f[n].modified).filter((d) => d && !isNaN(d));
+    const updated = mods.length ? new Date(Math.max(...mods)) : null;
+    return {
+      updated_at: updated ? updated.toISOString() : null, daily, adsets,
+      totals: {reach: num(camp.alcance_total) || d3.sum(daily, (d) => d.reach)},
+      campanha: camp, loja: f.loja_eventos.rows, catalogo: f.nuvemshop_catalogo.rows
+    };
   };
-  const toISO = (v) => {
-    v = String(v || '').trim();
-    let m = v.match(/^(\d{4})-(\d{2})-(\d{2})/); if (m) return `${m[1]}-${m[2]}-${m[3]}`;
-    m = v.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/); if (m) return `${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`;
-    return v;
-  };
-  const build = (rows) => {
-    const daily = new Map(), ads = new Map();
-    rows.forEach((r) => {
-      const d = toISO(r.date); if (!d) return;
-      const a = r.adset_name || '—';
-      const dd = daily.get(d) || Object.fromEntries([['date', d], ...M.map((k) => [k, 0])]);
-      const aa = ads.get(a) || Object.fromEntries([['adset_name', a], ...M.map((k) => [k, 0])]);
-      M.forEach((k) => { const v = num(r[k]); dd[k] += v; aa[k] += v; });
-      daily.set(d, dd); ads.set(a, aa);
-    });
-    const days = [...daily.values()].filter((d) => d.impressions > 0).sort((x, y) => x.date.localeCompare(y.date));
-    const adsets = [...ads.values()].filter((a) => a.impressions > 0).sort((x, y) => y.spend - x.spend);
-    return {updated_at: new Date().toISOString(), daily: days, adsets, totals: {reach: d3.sum(days, (d) => d.reach)}};
-  };
-  const load = () => fetch(URLCSV('diario')).then((r) => r.text()).then((t) => render(build(d3.csvParse(t)))).catch(() => {
+  const load = () => Promise.all(FILES.map(get)).then((res) => {
+    const f = Object.fromEntries(FILES.map((n, i) => [n, res[i]]));
+    render(build(f));
+  }).catch(() => {
     app.querySelectorAll('[data-v="atualizado"]').forEach((el) => { el.textContent = 'Não foi possível carregar os dados'; });
   });
   load();
